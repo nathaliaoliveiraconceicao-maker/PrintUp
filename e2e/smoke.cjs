@@ -1409,6 +1409,70 @@ async function main() {
   ok(rr.status() === 404, "admin ofertas: usuário comum recebe 404");
   errors.splice(errorsBefore404c);
 
+  // ───────── PrintUp Live ─────────
+  const errorsBeforeLive = errors.length;
+  const MOCK = `http://127.0.0.1:${MOCK_PORT}`;
+  await p.goto(B + "/live");
+  ok(await p.locator("[data-testid=live-vazio]").isVisible(), "live: sem impressoras mostra os passos para começar");
+  const liveSeed = await (await fetch(`${MOCK}/__seed_live`)).json();
+  await p.reload();
+  await p.fill("input[name=name]", "PC da oficina");
+  await p.getByRole("button", { name: "Criar conector" }).click();
+  await p.waitForSelector("[data-testid=token-novo]");
+  const liveToken = (await p.locator("[data-testid=token-valor]").innerText()).trim();
+  ok(/^pul_[A-Za-z0-9_-]{43}$/.test(liveToken), "live: conector criado e token mostrado uma vez");
+  await p.goto(B + "/live");
+  ok((await p.locator("[data-testid=token-novo]").count()) === 0 && !(await p.locator("body").innerText()).includes(liveToken), "live: o token não aparece de novo depois de recarregar");
+  ok((await p.locator("[data-testid=live-conectores]").innerText()).includes(liveToken.slice(0, 8)), "live: lista mostra só o prefixo do token");
+
+  await p.selectOption("select[name=printerId]", liveSeed.printerId);
+  await p.selectOption("select[name=adapter]", "octoprint");
+  await p.getByRole("button", { name: "Vincular e monitorar" }).click();
+  await p.waitForSelector("[data-testid=live-impressoras]");
+  const waiting = await p.locator("[data-testid=live-impressoras]").innerText();
+  ok(waiting.includes("Aguardando o conector") && waiting.includes("Sem sinal"), "live: impressora vinculada aparece sem sinal até o conector enviar dados");
+  const adapterOpts = await p.locator("select[name=adapter] option").allInnerTexts().catch(() => []);
+  ok(!adapterOpts.some((t) => /bambu/i.test(t)), "live: Bambu Lab não é oferecido (ainda sem leitor)");
+
+  // Envio real pela rota pública do conector (token do conector, não login)
+  const t0 = Date.now();
+  const stateBody = (patch = {}, seq = t0) => JSON.stringify({ v: 1, printerId: liveSeed.printerId, seq, state: { connected: true, state: "printing", jobName: "chaveiro.gcode", progressPercent: 42.5, elapsedSeconds: 1200, remainingSeconds: 1600, nozzleC: 209.6, nozzleTargetC: 210, bedC: 60, bedTargetC: 60, layer: { current: 12, total: 80 }, filamentUsedMm: null, observedAt: new Date().toISOString(), ...patch } });
+  const send = (body, token = liveToken) => fetch(`${B}/api/live/ingest`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body });
+  let r1 = await send(stateBody());
+  ok(r1.status === 200 && (await r1.json()).aceito === true, "live: conector envia o estado pela rota /api/live/ingest");
+  r1 = await send(stateBody());
+  ok(r1.status === 200 && (await r1.json()).aceito === false, "live: envio repetido (mesmo seq) é ignorado");
+  ok((await send(stateBody({}, t0 + 1), "pul_" + "x".repeat(43))).status === 401, "live: token desconhecido é recusado (401)");
+  ok((await send(stateBody({ progressPercent: 500 }, t0 + 2))).status === 400, "live: dado inválido é recusado (400)");
+  ok((await fetch(`${B}/api/live/ingest`, { method: "POST", body: "{}" })).status === 401, "live: sem token é recusado (401) e não redireciona ao login");
+  const liveCfg = await fetch(`${B}/api/live/config`, { headers: { authorization: `Bearer ${liveToken}` } });
+  const cfgBody = await liveCfg.json();
+  ok(liveCfg.status === 200 && cfgBody.printers.length === 1 && cfgBody.printers[0].adapter === "octoprint" && !JSON.stringify(cfgBody).match(/host|apiKey|senha/i), "live: configuração do conector traz só id, tipo e nome");
+
+  await p.goto(B + "/live");
+  const live1 = await p.locator("[data-testid=live-impressoras]").innerText();
+  ok(live1.includes("Imprimindo") && live1.includes("42,5%") && live1.includes("chaveiro.gcode") && live1.includes("210°C / 210°C") && live1.includes("12 / 80") && live1.includes("Conectada"), "live: dashboard mostra estado, projeto, progresso, temperaturas, camada e conexão");
+
+  const old = new Date(Date.now() - 10 * 60_000).toISOString();
+  ok((await send(stateBody({ observedAt: old }, t0 + 10))).status === 200, "live: leitura antiga é aceita pela rota");
+  await p.goto(B + "/live");
+  const live2 = await p.locator("[data-testid=live-impressoras]").innerText();
+  ok(live2.includes("Sem sinal") && live2.includes("Dados antigos"), "live: dado desatualizado aparece como sem sinal, nunca como atual");
+
+  const man = await fetch(`${B}/manifest.webmanifest`);
+  ok(man.status === 200 && (await man.json()).short_name === "PrintUp", "app instalável: manifest público");
+  const bat = await fetch(`${B}/conector/iniciar.bat`, { redirect: "manual" });
+  ok(bat.status === 200, "conector: arquivo para baixar é público (sem login)");
+  ok(/Nenhuma porta/.test(await (await fetch(`${B}/conector/LEIA-ME.txt`)).text()), "conector: instruções avisam que nenhuma porta é aberta");
+
+  await p.getByRole("button", { name: "Parar" }).click();
+  await p.waitForSelector("[data-testid=live-vazio]");
+  ok(true, "live: parar de monitorar remove a impressora e o estado");
+  await p.getByRole("button", { name: "Revogar" }).click();
+  await p.waitForFunction(() => document.body.innerText.includes("Revogado"));
+  ok((await send(stateBody({}, t0 + 20))).status === 401, "live: conector revogado deixa de ser aceito imediatamente");
+  ok(errors.length === errorsBeforeLive, "live: sem erros no console" + (errors.length > errorsBeforeLive ? `: ${errors.slice(errorsBeforeLive, errorsBeforeLive + 3).join(" | ")}` : ""));
+
   require("node:fs").rmSync(fx.dir, { recursive: true, force: true });
 
   ok(errors.length === 0, "sem erros no console/página" + (errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""));

@@ -55,6 +55,7 @@ export const FEATURES: Record<string, { label: string; available: boolean }> = {
   orders: { label: "Gestão de pedidos", available: true },
   stock: { label: "Controle de estoque de filamento", available: true },
   production: { label: "Produção em quadro Kanban", available: true },
+  live: { label: "PrintUp Live (beta): acompanhar impressões", available: true },
 };
 
 export const LIMIT_LABEL: Record<string, string> = {
@@ -64,6 +65,7 @@ export const LIMIT_LABEL: Record<string, string> = {
   max_imports_month: "Importações de modelos por mês",
   max_pdf_month: "PDFs de orçamento por mês",
   max_storage_mb: "Armazenamento (MB)",
+  max_live_printers: "Impressoras monitoradas (Live)",
 };
 
 export const limitText = (v: number | null | undefined): string => (v === null || v === undefined ? "Ilimitado" : v.toLocaleString("pt-BR"));

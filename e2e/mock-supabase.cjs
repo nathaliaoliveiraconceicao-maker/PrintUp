@@ -149,6 +149,7 @@ async function storage(req, res, p) {
 const stage5 = require("./mock-stage5.cjs")({ db, USER, tick: () => ++n });
 const stage6 = require("./mock-stage6.cjs")({ db, USER, tick: () => ++n });
 const stage7 = require("./mock-stage7.cjs")({ db, USER, tick: () => ++n });
+const live = require("./mock-live.cjs")({ db, USER, tick: () => ++n, SERVICE_KEY });
 const STAGE6_RPC = ["current_entitlements", "consume_quota", "apply_billing_event", "storage_used_bytes"];
 const FEATURE_OF_RPC = { save_order: "orders", create_spool: "stock", create_job: "production" };
 const STAGE5_RPC = ["save_order", "convert_quote_to_order", "create_spool", "adjust_spool", "register_production", "create_job", "reserve_job", "set_job_stage", "complete_job", "report_failure", "cancel_job", "cancel_order"];
@@ -216,6 +217,7 @@ http.createServer(async (req, res) => {
     return send(req, res, 200, prods.map((x) => ({ product_id: x.id, name: x.name, category: x.category, description: x.description, sale_price: sh.show_prices ? x.sale_price : null, stock_qty: x.stock_qty, has_photo: !!x.photo_path })));
   }
   const rpcName = /^\/rest\/v1\/rpc\/(\w+)$/.exec(p)?.[1];
+  if (rpcName && live.names.includes(rpcName)) return rpcResponse(res, req, live.rpc(rpcName, await readBody(req), req.headers.apikey));
   if (rpcName && stage7.names.includes(rpcName)) return rpcResponse(res, req, stage7.rpc(rpcName, await readBody(req)));
   if (rpcName && STAGE6_RPC.includes(rpcName)) return rpcResponse(res, req, stage6.rpc(rpcName, await readBody(req)));
   if (rpcName && STAGE5_RPC.includes(rpcName)) {
@@ -249,6 +251,7 @@ http.createServer(async (req, res) => {
     [[30, 10200], [24, 10000], [18, 9800], [12, 10100], [6, 9900], [0, 7000]].forEach(([d, c]) => db.offer_price_history.push({ id: crypto.randomUUID(), product_id: "b1000000-0000-4000-8000-000000000001", price_cents: c, in_stock: true, source: "feed", observed_at: iso(d) }));
     return send(req, res, 200, {});
   }
+  if (p === "/__seed_live") return send(req, res, 200, live.seed());
   if (p === "/__reset_onboarding") { db.profiles.forEach((r) => { r.onboarding_done_at = null; }); return send(req, res, 200, {}); }
 
   const t = /^\/rest\/v1\/(\w+)$/.exec(p)?.[1];

@@ -6,8 +6,9 @@ SaaS de precificação para impressão 3D. Interface 100% em **pt-BR**, moeda **
 - `npm run dev` · `npm run build`
 - `npm run lint` · `npm run typecheck` · `npm test` (Vitest) — rodar os três antes de concluir qualquer tarefa
 - `npm run check:env` — confere variáveis de ambiente sem imprimir valores
+- `npm run conector:build` — regenera `public/conector/` (programa do PrintUp Live); um teste falha se estiver desatualizado
 - `npm run test:e2e` — fluxos no navegador contra um Supabase **falso** local (`e2e/`); constrói o app sozinho (pasta `.next-e2e`) e exige Chromium (`PLAYWRIGHT_CHROMIUM_PATH`)
-- `npm run test:db` — valida migrations (0001, 0002, 0004–0010), RLS e **concorrência real** (`concurrency.sh`) + RLS num Postgres descartável (precisa de `PGHOST/PGPORT/PGUSER`; usa `supabase/tests/00_supabase_stub.sql`, nunca em produção)
+- `npm run test:db` — valida migrations (0001, 0002, 0004–0018), RLS e **concorrência real** (`concurrency.sh`) + RLS num Postgres descartável (precisa de `PGHOST/PGPORT/PGUSER`; usa `supabase/tests/00_supabase_stub.sql`, nunca em produção)
 
 ## Importador
 - Leitura no navegador (`parseBlob`); servidor revalida tudo (`saveImportSchema`) e confere os objetos no Storage. Arquivos em `model-files/<user_id>/…`; o original só é guardado se o usuário pedir.
@@ -95,3 +96,4 @@ Tema claro/escuro: o usuário escolhe (botão de ícone no menu + Configuraçõe
 ## PrintUp Live (monitoramento de impressoras) — `docs/LIVE.md`
 - Impressoras são alcançadas só por um **conector local** (conexões de saída); a Vercel nunca fala com a rede do usuário e nenhuma porta é exposta. Credenciais da impressora ficam só no conector.
 - Cada adaptador declara capacidades com nível de suporte (`src/features/live/adapters/catalog.ts`). Nada vira `verificado` sem teste em equipamento real; comando remoto só com `verificado` + confirmação + validade + auditoria. Desconhecido = `null`. Dado velho aparece como "sem sinal". Energia é sempre "estimada". IA é opcional, probabilística e nunca interrompe impressão sozinha.
+- Conector (`connector/`): token `pul_…` só como hash no banco; rotas `/api/live/*` autenticam pelo token (públicas no proxy), usam `createAdminClient` e funções SQL só para `service_role`. Mudou algo em `connector/` ou `src/features/live`? Rode `npm run conector:build` e inclua `public/conector/` no commit.

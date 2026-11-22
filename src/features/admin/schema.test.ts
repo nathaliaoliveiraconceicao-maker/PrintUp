@@ -30,7 +30,7 @@ describe("parsePage", () => {
 
 describe("plano", () => {
   const base = { name: " Pro ", description: "", price: "29,90", priceYearly: "", sortOrder: "20", isPublic: "on", isActive: "on",
-    max_products: "200", max_printers: "3", max_filaments: "", max_imports_month: "50", max_pdf_month: "100", max_storage_mb: "1.000", feat_quotes: "on", feat_orders: "on" };
+    max_products: "200", max_printers: "3", max_filaments: "", max_imports_month: "50", max_pdf_month: "100", max_storage_mb: "1.000", max_live_printers: "5", feat_quotes: "on", feat_orders: "on" };
   it("converte reais em centavos, vazio em ilimitado e checkboxes em recursos", () => {
     const r = planFormSchema.safeParse(base);
     expect(r.success).toBe(true);

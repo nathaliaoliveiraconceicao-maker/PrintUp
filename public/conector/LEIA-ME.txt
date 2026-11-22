@@ -1,0 +1,45 @@
+PRINTUP CONECTOR
+================
+
+Para que serve
+  Le a sua impressora 3D (OctoPrint ou Klipper/Moonraker) na rede do seu computador e envia o estado
+  (progresso, temperaturas, tempo) ao PrintUp, para voce acompanhar pelo celular ou outro computador,
+  de qualquer rede.
+
+Seguranca
+  - O programa so faz conexoes de SAIDA para o PrintUp (https). Nenhuma porta e aberta no seu roteador.
+  - O endereco e a chave da impressora ficam SOMENTE neste computador (arquivo de configuracao do seu usuario).
+    Nada disso e enviado ao PrintUp. O PrintUp recebe apenas o estado da impressao.
+  - Nao ha comandos remotos: o programa nao pausa, nao cancela e nao altera a impressora.
+  - Para desligar: feche a janela. Para revogar de vez: PrintUp > PrintUp Live > Revogar.
+
+Primeiro uso (Windows)
+  1. Instale o Node.js 22 (ou mais novo) em https://nodejs.org (versao LTS). So uma vez.
+  2. Salve os arquivos "iniciar.bat" e "printup-conector.mjs" na MESMA pasta.
+  3. No PrintUp > PrintUp Live: crie um conector (copie o token na hora, ele aparece uma vez)
+     e vincule sua impressora, escolhendo o tipo (OctoPrint ou Klipper).
+  4. De dois cliques em "iniciar.bat". Na primeira vez ele pergunta:
+       - o endereco do PrintUp (ja vem preenchido, aperte Enter);
+       - o token do conector (cole e aperte Enter);
+       - para cada impressora: o endereco dela na sua rede (ex.: 192.168.0.50 ou octopi.local)
+         e a chave de API (OctoPrint: Configuracoes > API; Klipper: deixe vazio se nao usa).
+  5. Pronto. Deixe a janela aberta: o estado aparece em PrintUp > PrintUp Live.
+
+Outros computadores e redes
+  Repita o processo em cada computador (um conector por computador). A tela do PrintUp pode ser vista
+  de qualquer lugar.
+
+Comandos
+  iniciar.bat            roda o programa (configura sozinho na primeira vez)
+  iniciar.bat setup      configura de novo (trocar token ou enderecos)
+  iniciar.bat status     mostra a configuracao (sem exibir chaves)
+
+Linux/Mac
+  node printup-conector.mjs setup     e depois     node printup-conector.mjs run
+
+Limites conhecidos
+  - Nenhuma marca foi testada em equipamento real ainda. A leitura segue a documentacao do OctoPrint e do
+    Moonraker. Se algo nao aparecer na sua impressora, avise para ajustarmos.
+  - Bambu Lab ainda nao e suportada.
+  - Para conferir que o arquivo nao foi alterado, compare o SHA-256 de "printup-conector.mjs" com o do
+    arquivo "printup-conector.mjs.sha256" publicado junto.
