@@ -100,3 +100,33 @@ export function shouldWrite(opts: { changed: boolean; lastWriteMs: number | null
   if (opts.changed) return since >= MIN_WRITE_INTERVAL_MS;
   return since >= HEARTBEAT_MS;
 }
+
+/** Estado de "sem comunicação": tudo desconhecido (null), nada inventado. */
+export function offlineState(nowMs: number): z.infer<typeof stateSchema> {
+  return {
+    connected: false, state: "offline", jobName: null, progressPercent: null, elapsedSeconds: null, remainingSeconds: null,
+    nozzleC: null, nozzleTargetC: null, bedC: null, bedTargetC: null, layer: null, filamentUsedMm: null, observedAt: new Date(nowMs).toISOString(),
+  };
+}
+
+/**
+ * Chave do que é "mudança relevante": ignora `observedAt` e arredonda (temperatura em °C inteiros, progresso em 0,5 ponto)
+ * para que oscilações mínimas não gerem uma gravação a cada leitura.
+ */
+export function significantKey(s: z.infer<typeof stateSchema>): string {
+  const r = (n: number | null, step: number) => (n === null ? null : Math.round(n / step) * step);
+  return JSON.stringify([
+    s.connected, s.state, s.jobName, r(s.progressPercent, 0.5), r(s.nozzleC, 1), r(s.nozzleTargetC, 1), r(s.bedC, 1), r(s.bedTargetC, 1),
+    s.layer?.current ?? null, s.layer?.total ?? null, s.remainingSeconds === null ? null : Math.round(s.remainingSeconds / 60),
+  ]);
+}
+
+/**
+ * Estimativa LINEAR do tempo restante, para fontes que não informam (ex.: Moonraker). Sempre rotulada como estimativa do
+ * PrintUp na interface. Sem progresso suficiente, devolve null em vez de chutar.
+ */
+export function estimateRemainingSeconds(elapsedSeconds: number | null, progressPercent: number | null): number | null {
+  if (elapsedSeconds === null || progressPercent === null) return null;
+  if (progressPercent < 2 || progressPercent >= 100 || elapsedSeconds <= 0) return null;
+  return Math.round((elapsedSeconds / progressPercent) * (100 - progressPercent));
+}

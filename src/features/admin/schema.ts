@@ -2,7 +2,7 @@ import { z } from "zod";
 import { checkbox, decimal, optionalText } from "@/lib/forms";
 import { FEATURES } from "@/lib/billing/state";
 
-export const LIMIT_KEYS = ["max_products", "max_printers", "max_filaments", "max_imports_month", "max_pdf_month", "max_storage_mb"] as const;
+export const LIMIT_KEYS = ["max_products", "max_printers", "max_filaments", "max_imports_month", "max_pdf_month", "max_storage_mb", "max_live_printers"] as const;
 export const FEATURE_KEYS = Object.keys(FEATURES);
 
 // ───────── Período dos indicadores (datas em horário de Brasília) ─────────
@@ -44,7 +44,7 @@ export const planFormSchema = z.object({
   isPublic: checkbox,
   isActive: checkbox,
   highlight: checkbox,
-  max_products: limit, max_printers: limit, max_filaments: limit, max_imports_month: limit, max_pdf_month: limit, max_storage_mb: limit,
+  max_products: limit, max_printers: limit, max_filaments: limit, max_imports_month: limit, max_pdf_month: limit, max_storage_mb: limit, max_live_printers: limit,
   ...Object.fromEntries(FEATURE_KEYS.map((k) => [`feat_${k}`, checkbox])),
 });
 

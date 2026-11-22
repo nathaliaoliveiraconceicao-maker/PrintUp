@@ -96,10 +96,10 @@ equipamento) · `experimental` (só fontes não oficiais) · `a_confirmar` · `n
 | Dado velho mostrado como atual | `freshness` + indicador "sem sinal" |
 
 ## 8. Fases
-1. **Contratos e documentação** (esta) ✔
-2. Banco, cadastro, token do conector, plano/limites, RLS e testes SQL
-3. Conector local + OctoPrint e Moonraker (conferir os itens "a conferir")
-4. Painel mobile e Realtime (conferir limites do Supabase Realtime por plano)
+1. **Contratos e documentação** ✔
+2. **Banco, cadastro, token do conector, plano/limites, RLS e testes SQL** ✔ (migration 0018)
+3. **Conector local + OctoPrint e Moonraker** ✔ em versão inicial (sem teste em equipamento; itens "a conferir" seguem abertos)
+4. **Painel mobile** ✔ (consulta a cada 10 s). **Pendente:** Supabase Realtime (conferir limites por plano) e galeria de câmera
 5. Bambu Lab (experimental, somente leitura)
 6. Câmera (quadros), notificações e histórico
 7. IA opcional
@@ -107,3 +107,43 @@ equipamento) · `experimental` (só fontes não oficiais) · `a_confirmar` · `n
 
 Decisões pendentes do dono do produto: arquitetura de conector local, câmera "quase tempo real", impressoras reais
 para validação e forma de instalação do conector (Windows ou Raspberry Pi/Docker).
+
+## 9. Como funciona hoje (implementado)
+
+### Banco (migration 0018 — rodar no SQL Editor do Supabase antes de publicar)
+- `live_connectors` (hash do token; o navegador nunca lê o hash), `live_printers` (impressora ↔ conector ↔ tipo), `live_state`
+  (último estado, 1 linha por impressora), `live_audit` (imutável). RLS `user_id = auth.uid()`; **escrita só por funções**.
+- Plano: recurso `live` e limite `max_live_printers` (Gratuito 1, Pro 5, Business 20 — editáveis em Admin → Planos).
+- `live_ingest` e `live_connector_config` só executam com `service_role`; usuário e impressora vêm do conector identificado pelo
+  hash, nunca do chamador. `seq` repetido ou antigo é ignorado. Testes: `supabase/tests/rls_live.test.sql`.
+
+### Rotas do conector
+- `POST /api/live/ingest` (estado de uma impressora; corpo ≤ 8 KB; revalidado com Zod) e `GET /api/live/config` (id, tipo e nome
+  das impressoras vinculadas — nunca endereços ou chaves). Autenticação: `Authorization: Bearer pul_…` (não usam login).
+- Sem limite de requisições por token no servidor ainda (o conector se limita a 1 envio / 3 s e 1 batimento / 30 s). Pendente.
+
+### Conector local (`connector/`, empacotado em `public/conector/`)
+- `npm run conector:build` gera `printup-conector.mjs` (+ `iniciar.bat`, `LEIA-ME.txt`, SHA-256). Um teste falha se o arquivo
+  publicado estiver desatualizado em relação ao código.
+- Requer Node.js 20+ (testado em 22). Comandos: `setup` (interativo), `run`, `status`. Configuração em
+  `%APPDATA%\PrintUpConector\config.json` (Windows) ou `~/.config/printup-conector/config.json`, modo 0600 no Unix.
+- Só conexões de saída; endereço e chave da impressora ficam **somente** nesse arquivo (há teste garantindo que não saem).
+- Leitura: OctoPrint (`/api/printer` + `/api/job`) e Moonraker (`/printer/objects/query`). Bambu Lab: **sem leitor**.
+- Impressora fora do ar vira "offline" com tudo desconhecido (`null`). Problemas são registrados no console uma vez só.
+- **Não é um .exe.** É um script que roda com o Node.js instalado. Um executável único exigiria compilar no Windows (a avaliar).
+
+### Tela `/live`
+- Cartões por impressora: conexão, estado, projeto, progresso, decorrido, restante (a estimativa do PrintUp é rotulada), bico,
+  mesa, camada. Dado com mais de 90 s aparece como "Sem sinal" + "última leitura há …".
+- Sem câmera, sem alertas/notificações, sem histórico, sem vínculo com `production_jobs` e sem IA ainda (Fases 6 e 7).
+
+### Aplicativo instalável (PWA)
+- `src/app/manifest.ts` + ícones em `public/icons/`: Chrome/Edge permitem "Instalar PrintUp" e o celular "Adicionar à tela inicial".
+  Não há modo offline.
+
+### Testes
+- Vitest: contratos, adaptadores (respostas de exemplo da documentação), tela (view model), rotas (com banco simulado) e o
+  conector contra servidores HTTP reais locais (impressora e PrintUp falsos).
+- `npm run test:db`: isolamento, token, limites, ingestão e auditoria no Postgres. `npm run test:e2e`: fluxo completo no navegador
+  contra o Supabase falso (criar conector, vincular, enviar estado pela rota real, ver o painel, parar, revogar).
+- **Não provam compatibilidade com nenhum modelo de impressora.** Isso só vem de teste em equipamento real.

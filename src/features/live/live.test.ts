@@ -188,3 +188,30 @@ describe("limite de gravação", () => {
     expect(shouldWrite({ changed: false, lastWriteMs: NOW + 5_000, nowMs: NOW })).toBe(true);
   });
 });
+
+import { estimateRemainingSeconds, offlineState, significantKey, stateSchema } from "./telemetry";
+
+describe("estado offline, mudança relevante e estimativa", () => {
+  it("offline é válido e só tem desconhecidos", () => {
+    const s = offlineState(NOW);
+    expect(stateSchema.safeParse(s).success).toBe(true);
+    expect(s).toMatchObject({ connected: false, state: "offline", progressPercent: null, nozzleC: null, jobName: null, layer: null });
+  });
+
+  it("oscilações mínimas não contam como mudança; mudança de verdade conta", () => {
+    const a = stateSchema.parse(baseState);
+    expect(significantKey({ ...a, nozzleC: 210.2, observedAt: iso(0) })).toBe(significantKey(a));
+    expect(significantKey({ ...a, progressPercent: 42.6 })).toBe(significantKey(a));
+    expect(significantKey({ ...a, progressPercent: 44 })).not.toBe(significantKey(a));
+    expect(significantKey({ ...a, state: "paused" })).not.toBe(significantKey(a));
+    expect(significantKey({ ...a, layer: { current: 13, total: 80 } })).not.toBe(significantKey(a));
+  });
+
+  it("estimativa linear do que falta, só com progresso suficiente", () => {
+    expect(estimateRemainingSeconds(600, 40)).toBe(900);
+    expect(estimateRemainingSeconds(600, 1)).toBeNull();
+    expect(estimateRemainingSeconds(600, 100)).toBeNull();
+    expect(estimateRemainingSeconds(null, 40)).toBeNull();
+    expect(estimateRemainingSeconds(0, 40)).toBeNull();
+  });
+});

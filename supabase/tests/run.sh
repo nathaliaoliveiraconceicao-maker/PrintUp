@@ -34,3 +34,5 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0015_sem_teste_automatico.s
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0016_bloquear_usuario.sql -f rls_admin_bloqueio.test.sql
 # Central de ofertas
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0017_ofertas.sql -f rls_ofertas.test.sql
+# PrintUp Live (conectores, impressoras monitoradas, estado)
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0018_live.sql -f rls_live.test.sql

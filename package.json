@@ -13,7 +13,8 @@
     "test:db": "bash supabase/tests/run.sh",
     "test:e2e": "node e2e/smoke.cjs",
     "exemplos:gerar": "tsx scripts/gerar-exemplos.ts",
-    "validar:arquivo": "tsx scripts/validar-arquivo.ts"
+    "validar:arquivo": "tsx scripts/validar-arquivo.ts",
+    "conector:build": "node scripts/build-conector.mjs"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.17",
@@ -35,6 +36,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
     "playwright-core": "^1.56.1",
