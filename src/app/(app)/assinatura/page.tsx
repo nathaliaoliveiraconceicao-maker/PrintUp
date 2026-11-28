@@ -57,7 +57,7 @@ export default async function SubscriptionPage() {
         <p className="text-sm text-muted">{STATE_ACCESS[state]}</p>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div><dt className="text-xs text-muted">Ciclo</dt><dd className="font-medium">{ent?.billing_cycle ? (ent.billing_cycle === "anual" ? "Anual" : "Mensal") : "—"}</dd></div>
-          <div><dt className="text-xs text-muted">{ent?.cancel_at_period_end ? "Acesso até" : state === "em_teste" ? "Teste até" : "Próxima cobrança"}</dt><dd className="num font-medium">{ent?.period_end ? formatDateBR(ent.period_end.slice(0, 10)) : "—"}</dd></div>
+          <div><dt className="text-xs text-muted">{ent?.cancel_at_period_end ? "Acesso até" : state === "cortesia" ? "Cortesia até" : state === "em_teste" ? "Teste até" : "Próxima cobrança"}</dt><dd className="num font-medium">{ent?.period_end ? formatDateBR(ent.period_end.slice(0, 10)) : "—"}</dd></div>
           <div><dt className="text-xs text-muted">Valor</dt><dd className="num font-medium">{current && ent?.billing_cycle ? formatPriceCents(ent.billing_cycle === "anual" ? (current.price_yearly_cents ?? 0) : current.price_cents) : "—"}</dd></div>
           <div><dt className="text-xs text-muted">Troca agendada</dt><dd className="font-medium">{ent?.pending_plan_code ?? "—"}</dd></div>
         </dl>

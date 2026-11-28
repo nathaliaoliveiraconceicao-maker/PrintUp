@@ -52,3 +52,7 @@ Clientes resgatam cupons em **Minha assinatura → "Tenho um código"**.
 
 ## Bloquear e liberar conta (migration 0016)
 `admin_set_user_blocked` (superadmin; nunca a si mesma nem outro superadmin; motivo obrigatório; auditada) grava `profiles.blocked_at/blocked_reason` e encerra as sessões; a ação do servidor também aplica o *ban* no Supabase Auth (impede novo login) e desfaz o bloqueio no banco se o *ban* falhar. O cliente bloqueado vê só a tela "Conta suspensa" (`(app)/layout.tsx`); os dados ficam guardados. Só a função administrativa muda o bloqueio (gatilho `protect_profile_role`). O plano interno `trial` some da lista de planos quando não há contas nele.
+
+## Cortesia × teste (migration 0019)
+- Cortesia concedida pelo admin (`admin_grant_courtesy`) tem estado próprio, **`cortesia`** (coluna `subscriptions.courtesy`); teste grátis (automático ou por cupom) segue `em_teste`. Os dois usam `status = 'trialing'` + `trial_ends_at`: ao vencer ou ao encerrar, viram `expirado` e a conta volta ao Gratuito.
+- A marca só é gravada pelas funções administrativas; um gatilho a derruba ao virar assinatura paga. Cupom resgatado depois de uma cortesia volta a `em_teste`. Teste: `supabase/tests/cortesia.test.sql`.

@@ -32,7 +32,7 @@ module.exports = function stage6({ db, USER, tick }) {
     if (s) {
       p = plan(s.plan_id);
       const now = Date.now();
-      if (s.status === "trialing") { if (new Date(s.trial_ends_at ?? now).getTime() > now) { state = "em_teste"; paid = true; } else state = "expirado"; }
+      if (s.status === "trialing") { if (new Date(s.trial_ends_at ?? now).getTime() > now) { state = s.courtesy ? "cortesia" : "em_teste"; paid = true; } else state = "expirado"; }
       else if (s.status === "active") {
         const end = s.current_period_end ? new Date(s.current_period_end).getTime() : null;
         if (s.cancel_at_period_end && (end ?? now) <= now) state = "cancelado";
