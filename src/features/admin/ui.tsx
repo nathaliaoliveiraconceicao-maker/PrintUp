@@ -23,7 +23,7 @@ export function Badge({ children, tone = "neutral" }: { children: React.ReactNod
   return <span className={cn("inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium", tone === "ok" && "border-ok/30 bg-ok/10 text-ok", tone === "warn" && "border-warn/40 bg-accent-soft text-warn", tone === "danger" && "border-danger/30 bg-danger/10 text-danger", tone === "neutral" && "border-line bg-paper text-muted")}>{children}</span>;
 }
 export const stateTone = (s: string): "ok" | "warn" | "danger" | "neutral" =>
-  s === "ativo" ? "ok" : ["pagamento_pendente", "cancelamento_agendado", "em_teste"].includes(s) ? "warn" : ["inadimplente", "cancelado"].includes(s) ? "danger" : "neutral";
+  s === "ativo" ? "ok" : ["pagamento_pendente", "cancelamento_agendado", "em_teste"].includes(s) ? "warn" : s === "cortesia" ? "ok" : ["inadimplente", "cancelado"].includes(s) ? "danger" : "neutral";
 
 /** Tabela rolável no celular. */
 export function Table({ head, children, empty }: { head: string[]; children: React.ReactNode; empty?: string }) {

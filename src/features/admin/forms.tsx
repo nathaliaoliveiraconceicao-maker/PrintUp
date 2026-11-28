@@ -127,7 +127,7 @@ export function EndCourtesyForm({ userId }: { userId: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-3" data-testid="form-encerrar-cortesia">
       <input type="hidden" name="userId" value={userId} />
-      <h3 className="font-medium">Encerrar teste/cortesia</h3>
+      <h3 className="font-medium">Encerrar teste ou cortesia</h3>
       <Field label="Motivo" error={state.fieldErrors?.reason}><Input name="reason" required maxLength={200} /></Field>
       <FormMessage error={state.error} ok={state.ok} />
       <SubmitButton pending={pending} size="sm" variant="secondary">Encerrar agora</SubmitButton>

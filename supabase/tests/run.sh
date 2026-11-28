@@ -36,3 +36,5 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0016_bloquear_usuario.sql -
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0017_ofertas.sql -f rls_ofertas.test.sql
 # PrintUp Live (conectores, impressoras monitoradas, estado)
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0018_live.sql -f rls_live.test.sql
+# Cortesia do admin com estado próprio (não aparece como teste)
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f ../migrations/0019_cortesia.sql -f cortesia.test.sql

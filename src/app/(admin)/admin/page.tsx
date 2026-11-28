@@ -53,9 +53,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <Stat testId="usuarios-novos" label="Novos no período" value={o.usuarios_novos} />
           <Stat testId="ativas" label="Assinaturas ativas" value={st("ativo")} hint={st("pagamento_pendente") ? `+ ${st("pagamento_pendente")} com pagamento pendente` : undefined} />
           <Stat testId="em-teste" label="Em teste" value={st("em_teste")} />
+          <Stat testId="em-cortesia" label="Em cortesia" value={st("cortesia")} />
           <Stat testId="canceladas" label="Canceladas" value={st("cancelado")} hint={st("cancelamento_agendado") ? `+ ${st("cancelamento_agendado")} com cancelamento agendado` : undefined} />
           <Stat testId="inadimplentes" label="Inadimplentes" value={st("inadimplente")} />
-          <Stat label="Teste encerrado" value={st("expirado")} />
+          <Stat label="Teste ou cortesia encerrado" value={st("expirado")} />
           <Stat label="No plano Gratuito" value={st("gratuito")} />
         </div>
       </section>

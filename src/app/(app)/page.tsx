@@ -228,7 +228,7 @@ export default async function DashboardPage() {
           <p className="font-medium">
             {entitlement?.plan_code === "trial" ? "Teste grátis" : ((sub.data?.plan as { name?: string } | null)?.name ?? (entitlement?.plan_code === "gratuito" ? "Gratuito" : (entitlement?.plan_code ?? "Gratuito")))}
             <span className="ml-2 text-sm text-muted">· {entitlement ? STATE_LABEL[entitlement.state] : "Gratuito"}</span>
-            {daysLeft != null && entitlement?.state === "em_teste" && <span className="ml-2 text-sm text-muted">· {daysLeft} dias de teste restantes</span>}
+            {daysLeft != null && (entitlement?.state === "em_teste" || entitlement?.state === "cortesia") && <span className="ml-2 text-sm text-muted">· {daysLeft} dias de {entitlement.state === "cortesia" ? "cortesia" : "teste"} restantes</span>}
           </p>
         </div>
         <Link href="/assinatura" className="flex h-11 items-center rounded-xl border border-line px-4 text-sm font-medium hover:bg-paper">Minha assinatura</Link>
